@@ -1,0 +1,227 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Champion Prize Wheel</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet"><style>
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Poppins', sans-serif;
+  background: radial-gradient(circle at center, #2b1055, #0f0c29);
+  color: white;
+  overflow: hidden;
+}
+
+h1 {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+canvas {
+  width: 85vw;
+  max-width: 420px;
+  height: 85vw;
+  max-height: 420px;
+  border-radius: 50%;
+  box-shadow: 0 0 40px rgba(255,255,255,0.15);
+  background: white;
+}
+
+.pointer {
+  width: 0;
+  height: 0;
+  border-left: 18px solid transparent;
+  border-right: 18px solid transparent;
+  border-top: 35px solid #ffcc00;
+  margin-bottom: -5px;
+  filter: drop-shadow(0 0 6px rgba(255,204,0,0.8));
+}
+
+button {
+  margin-top: 25px;
+  padding: 14px 35px;
+  font-size: 17px;
+  border-radius: 40px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  background: linear-gradient(45deg,#ff9966,#ff5e62);
+  color: white;
+}
+
+.result {
+  margin-top: 25px;
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  opacity: 0;
+  transition: 0.8s ease;
+}
+
+.subMessage {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  opacity: 0;
+  background: linear-gradient(45deg,#ffd700,#ff8c00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: 1s ease;
+}
+
+.fadeIn {
+  opacity: 1;
+}
+
+.confetti {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  background: white;
+  top: -10px;
+  animation: fall linear forwards;
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(100vh) rotate(720deg);
+    opacity: 0;
+  }
+}
+</style></head><body><h1>Champion Prize Wheel</h1><div class="pointer"></div>
+<canvas id="wheel" width="420" height="420"></canvas><button onclick="spin()">Spin The Wheel</button>
+
+<div class="result" id="resultText"></div>
+<div class="subMessage" id="subMessage">✨ We are immensely proud of you ✨</div><a id="claimBtn" style="display:none; margin-top:15px; padding:12px 28px; border-radius:30px; text-decoration:none; font-weight:bold; background:linear-gradient(45deg,#25D366,#128C7E); color:white;">
+🎁 Claim Your Prize on WhatsApp
+</a><script>
+
+const options = ["Pizza 🍕","Coke 🥤","Kurkure 🌶️","Munchies & Pastries 🍩"];
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+
+let startAngle = 0;
+const arc = Math.PI / (options.length / 2);
+let spinTime = 0;
+let spinTimeTotal = 0;
+let selectedIndex = null;
+
+function drawWheel() {
+  ctx.clearRect(0,0,420,420);
+
+  options.forEach((option,i)=>{
+    const angle = startAngle + i * arc;
+
+    const gradient = ctx.createLinearGradient(0,0,420,420);
+    gradient.addColorStop(0,`hsl(${i*90},70%,65%)`);
+    gradient.addColorStop(1,`hsl(${i*90+40},70%,50%)`);
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+    ctx.arc(210,210,210,angle,angle+arc,false);
+    ctx.arc(210,210,0,angle+arc,angle,true);
+    ctx.fill();
+
+    if(selectedIndex === i){
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "gold";
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.fillStyle = "#222";
+    ctx.font = "bold 18px Poppins";
+    ctx.translate(
+      210 + Math.cos(angle+arc/2)*140,
+      210 + Math.sin(angle+arc/2)*140
+    );
+    ctx.rotate(angle + arc/2 + Math.PI/2);
+    ctx.fillText(option,-ctx.measureText(option).width/2,0);
+    ctx.restore();
+  });
+}
+
+function spin(){
+  selectedIndex = null;
+  spinTime = 0;
+  spinTimeTotal = 4500;
+  rotateWheel();
+}
+
+function rotateWheel(){
+  spinTime += 30;
+
+  if(spinTime >= spinTimeTotal){
+    stopWheel();
+    return;
+  }
+
+  const spinAngle = easeOut(spinTime,0,20,spinTimeTotal);
+  startAngle += spinAngle * Math.PI/180;
+  drawWheel();
+  setTimeout(rotateWheel,30);
+}
+
+function stopWheel(){
+  const degrees = startAngle * 180 / Math.PI + 90;
+  const arcd = arc * 180 / Math.PI;
+  const index = Math.floor((360 - (degrees % 360)) / arcd);
+
+  selectedIndex = index;
+  drawWheel();
+
+  const result = options[index];
+
+  const resultText = document.getElementById("resultText");
+  resultText.innerText = `🎉 Congratulations Special Sharwari! You won ${result}`;
+  resultText.classList.add("fadeIn");
+
+  document.getElementById("subMessage").classList.add("fadeIn");
+
+  aiVoice(result);
+
+  // WhatsApp claim button
+  const phoneNumber = "919987830015"; // Replace with your number
+  const message = encodeURIComponent(`Hey! I just spun the wheel and won ${result} 😄`);
+  const link = `https://wa.me/${phoneNumber}?text=${message}`;
+
+  const btn = document.getElementById("claimBtn");
+  btn.href = link;
+  btn.style.display = "inline-block";
+  confetti();
+}
+
+function confetti(){
+  for(let i=0;i<80;i++){
+    const div = document.createElement("div");
+    div.className="confetti";
+    div.style.left = Math.random()*100+"vw";
+    div.style.animationDuration = (2+Math.random()*2)+"s";
+    document.body.appendChild(div);
+
+    setTimeout(()=>div.remove(),4000);
+  }
+}
+
+function aiVoice(result){
+  const msg = new SpeechSynthesisUtterance(`Congratulations Special Sharwari. You have won ${result}`);
+  speechSynthesis.speak(msg);
+}
+
+function easeOut(t,b,c,d){
+  const ts=(t/=d)*t;
+  const tc=ts*t;
+  return b+c*(tc+-3*ts+3*t);
+}
+
+
+drawWheel();
+
+</script></body>
+</html>
